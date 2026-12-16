@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         Bilibili 首页屏蔽含AI生成内容视频
-// @description  Hide AI-generated videos (含AI生成内容 / 作者声明：该视频使用人工智能合成技术) on the bilibili homepage and search
-// @version      1.4
+// @name         Bilibili 首页屏蔽含AI生成内容视频和直播
+// @description  Hide AI-generated videos (含AI生成内容 / 作者声明：该视频使用人工智能合成技术) and live-stream cards on the bilibili homepage and search
+// @version      1.5
 // @match        *://www.bilibili.com/
 // @match        *://www.bilibili.com/?*
 // @match        *://www.bilibili.com/index.html*
@@ -19,10 +19,12 @@
     // Labels seen in argue_info.argue_msg:
     //   含AI生成内容 / 可能含AI生成内容 / 作者声明：该视频使用人工智能合成技术
     const AI_RE = /含AI生成内容|人工智能合成/;
-    const CARD_SEL = '.feed-card, .bili-feed-card, .bili-video-card, .floor-single-card, .recommended-card, .video-list > div';
+    const CARD_SEL = '.feed-card, .bili-feed-card, .bili-video-card, .bili-live-card, .floor-single-card, .recommended-card, .video-list > div';
     const CACHE_KEY = 'hideAI.cache.v2';
     const CACHE_TTL = 7 * 24 * 3600 * 1000;
     const MAX_CONCURRENT = 4;
+    // Live-stream cards are hidden unconditionally (except on search's own 直播 tab).
+    const BLOCK_LIVE = !(location.hostname === 'search.bilibili.com' && location.pathname.startsWith('/live'));
 
     // Hide checked-and-flagged cards; .hide-ai-card is set on the outermost card wrapper.
     const style = document.createElement('style');
@@ -91,7 +93,7 @@
         return card;
     }
 
-    const stats = { scans: 0, cards: 0, hidden: 0, api: 0, apiFail: 0 };
+    const stats = { scans: 0, cards: 0, live: 0, hidden: 0, api: 0, apiFail: 0 };
     function setHidden(card, bvid, hide) {
         if (card.dataset.hideAiBvid !== bvid) return;
         card.classList.toggle('hide-ai-card', hide);
@@ -137,6 +139,17 @@
     function scan() {
         stats.scans++;
         const seen = new Set();
+        // Live-stream cards: any card linking to live.bilibili.com that isn't a video card.
+        let live = 0;
+        if (BLOCK_LIVE) document.querySelectorAll('a[href*="live.bilibili.com"]').forEach((a) => {
+            const card = outerCard(a);
+            if (!card || seen.has(card) || card.querySelector('a[href*="/video/BV"]')) return;
+            seen.add(card);
+            live++;
+            card.dataset.hideAiBvid = 'live'; // invalidates any pending video lookup for this element
+            card.classList.add('hide-ai-card');
+        });
+        stats.live = live;
         document.querySelectorAll('a[href*="/video/BV"]').forEach((a) => {
             const m = a.href.match(/\/video\/(BV[0-9A-Za-z]{10})/);
             if (!m) return;
