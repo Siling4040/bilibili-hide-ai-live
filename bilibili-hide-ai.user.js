@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Bilibili 首页屏蔽含AI生成内容视频
-// @description  Hide videos labeled "含AI生成内容" on the bilibili homepage
-// @version      1.2
+// @description  Hide AI-generated videos (含AI生成内容 / 作者声明：该视频使用人工智能合成技术) on the bilibili homepage
+// @version      1.3
 // @match        *://www.bilibili.com/
 // @match        *://www.bilibili.com/?*
 // @match        *://www.bilibili.com/index.html*
@@ -15,9 +15,11 @@
     // The homepage feed doesn't expose the label, so each video's
     // argue_info (the "含AI生成内容" declaration) is looked up via the view API.
     // Matching is a substring test, so "可能含AI生成内容" is blocked too.
-    const KEYWORD = '含AI生成内容';
+    // Labels seen in argue_info.argue_msg:
+    //   含AI生成内容 / 可能含AI生成内容 / 作者声明：该视频使用人工智能合成技术
+    const AI_RE = /含AI生成内容|人工智能合成/;
     const CARD_SEL = '.feed-card, .bili-feed-card, .bili-video-card, .floor-single-card, .recommended-card';
-    const CACHE_KEY = 'hideAI.cache.v1';
+    const CACHE_KEY = 'hideAI.cache.v2';
     const CACHE_TTL = 7 * 24 * 3600 * 1000;
     const MAX_CONCURRENT = 4;
 
@@ -62,7 +64,7 @@
                     stats.api++;
                     if (j.code !== 0) { stats.apiFail++; stats.lastErr = j.code; resolve(false); return; } // don't cache failures
                     const msg = (j.data && j.data.argue_info && j.data.argue_info.argue_msg) || '';
-                    const ai = msg.includes(KEYWORD);
+                    const ai = AI_RE.test(msg);
                     cache[bvid] = { ai, t: Date.now() };
                     saveCache();
                     resolve(ai);
@@ -144,7 +146,7 @@
             card.dataset.hideAiBvid = bvid;
             // Label rendered on the card itself (re-checked every scan, since
             // the refresh button reuses card elements and swaps their content).
-            if (card.textContent.includes(KEYWORD)) { card.classList.add('hide-ai-card'); return; }
+            if (AI_RE.test(card.textContent)) { card.classList.add('hide-ai-card'); return; }
             const c = cache[bvid];
             if (c) { card.classList.toggle('hide-ai-card', c.ai); return; }
             card.classList.remove('hide-ai-card');

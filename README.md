@@ -1,6 +1,6 @@
 # bilibili-hide-ai
 
-Userscript that hides videos labeled **含AI生成内容** (including 可能含AI生成内容) on the bilibili homepage.
+Userscript that hides videos labeled **含AI生成内容** (including 可能含AI生成内容) or **作者声明：该视频使用人工智能合成技术** on the bilibili homepage.
 
 - The homepage feed doesn't carry the label, so each card's video is checked via
   `api.bilibili.com/x/web-interface/view` (`argue_info.argue_msg`), max 4 requests
@@ -14,4 +14,4 @@ Userscript that hides videos labeled **含AI生成内容** (including 可能含A
 Install a userscript manager (Userscripts for Safari, Tampermonkey, Violentmonkey)
 and add `bilibili-hide-ai.user.js`.
 
-To block only the definite label, change `msg.includes(KEYWORD)` to `msg === KEYWORD`.
+Matched labels are set by `AI_RE` in the script.
