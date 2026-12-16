@@ -1,10 +1,11 @@
 // ==UserScript==
 // @name         Bilibili 首页屏蔽含AI生成内容视频
-// @description  Hide AI-generated videos (含AI生成内容 / 作者声明：该视频使用人工智能合成技术) on the bilibili homepage
-// @version      1.3
+// @description  Hide AI-generated videos (含AI生成内容 / 作者声明：该视频使用人工智能合成技术) on the bilibili homepage and search
+// @version      1.4
 // @match        *://www.bilibili.com/
 // @match        *://www.bilibili.com/?*
 // @match        *://www.bilibili.com/index.html*
+// @match        *://search.bilibili.com/*
 // @run-at       document-start
 // @grant        none
 // ==/UserScript==
@@ -18,7 +19,7 @@
     // Labels seen in argue_info.argue_msg:
     //   含AI生成内容 / 可能含AI生成内容 / 作者声明：该视频使用人工智能合成技术
     const AI_RE = /含AI生成内容|人工智能合成/;
-    const CARD_SEL = '.feed-card, .bili-feed-card, .bili-video-card, .floor-single-card, .recommended-card';
+    const CARD_SEL = '.feed-card, .bili-feed-card, .bili-video-card, .floor-single-card, .recommended-card, .video-list > div';
     const CACHE_KEY = 'hideAI.cache.v2';
     const CACHE_TTL = 7 * 24 * 3600 * 1000;
     const MAX_CONCURRENT = 4;
